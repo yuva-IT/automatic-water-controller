@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Tank Controller — Debugger &amp; Corrected Arduino Sketch</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-2: #16223b;
+      --border: #243554;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.15);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.15);
+      --water-top: #0ea5e9;
+      --water-deep: #0369a1;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #132242 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #22d3ee);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.25);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.active { background: var(--accent-dim); color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-sim {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-sim { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(17, 26, 46, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-switch button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .mode-switch button.active-good {
+      background: var(--green-dim);
+      color: #4ade80;
+    }
+
+    .mode-switch button.active-bad {
+      background: var(--amber-dim);
+      color: #fbbf24;
+    }
+
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 0.98rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value.on { color: #4ade80; }
+    .stat-value.off { color: #cbd5e1; }
+    .stat-value.warn { color: #fbbf24; }
+    .stat-value.danger { color: #f87171; }
+
+    .diagram-wrap {
+      background: #0a1020;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    svg#tankSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .flow-dash {
+      stroke-dasharray: 8 8;
+      animation: flowMove 0.65s linear infinite;
+    }
+
+    @keyframes flowMove {
+      from { stroke-dashoffset: 16; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .rotor-spin {
+      transform-origin: 292px 268px;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .reason-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-crit { background: var(--red-dim); color: #f87171; }
+    .badge-logic { background: var(--amber-dim); color: #fbbf24; }
+    .badge-stab { background: var(--accent-dim); color: var(--accent); }
+    .badge-ok { background: var(--green-dim); color: #4ade80; }
+
+    .scenarios {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); background: #1c2c4d; }
+    .btn.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    .btn.primary:hover { background: #0369a1; }
+    .btn.active-toggle { border-color: var(--amber); background: var(--amber-dim); color: #fde68a; }
+    .btn.active-physics { border-color: var(--green); background: var(--green-dim); color: #86efac; }
+
+    .control-group {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(36, 53, 84, 0.7);
+    }
+
+    .control-group:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+    .slider-row {
+      margin-bottom: 10px;
+    }
+
+    .slider-row:last-child { margin-bottom: 0; }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+      margin-bottom: 4px;
+    }
+
+    .slider-label code {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+      background: var(--accent-dim);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .two-col-mini {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font: inherit;
+      font-size: 0.82rem;
+    }
+
+    .serial-card {
+      margin-top: 18px;
+    }
+
+    .serial-log {
+      background: #070c17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 195px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .log-ts { color: #64748b; }
+    .log-on { color: #4ade80; }
+    .log-off { color: #94a3b8; }
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #f87171; }
+
+    /* Debug report */
+    .bug-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .bug-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .bug-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .bug-head h3 { margin: 0; font-size: 0.98rem; }
+
+    .bug-desc { margin: 0 0 12px; color: var(--muted); font-size: 0.88rem; }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .diff-grid { grid-template-columns: 1fr; }
+    }
+
+    .snippet {
+      background: #070c17;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .snippet-label {
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .snippet-label.before { background: rgba(239, 68, 68, 0.12); color: #fca5a5; }
+    .snippet-label.after { background: rgba(34, 197, 94, 0.12); color: #86efac; }
+
+    pre {
+      margin: 0;
+      padding: 11px 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .code-full {
+      background: #070c17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 620px;
+      overflow: auto;
+    }
+
+    .code-full pre {
+      padding: 16px;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    /* Simple C++ syntax highlighting */
+    .tok-com { color: #64748b; font-style: italic; }
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-type { color: #38bdf8; }
+    .tok-str { color: #86efac; }
+    .tok-num { color: #fbbf24; }
+    .tok-fn { color: #67e8f9; }
+
+    .note-box {
+      margin-top: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .note-box strong { color: var(--text); }
+    .note-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .note-box li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #86efac;
+      border: 1px solid #22c55e;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .footer-tip {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.5C5.5 18.09 8.41 21 12 21C15.59 21 18.5 18.09 18.5 14.5C18.5 10.2 12 2.5 12 2.5Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9 15.5C9.4 17.2 10.8 18.2 12.6 18.1" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Automatic Water Tank Pump Controller</h1>
+          <p class="subtitle">Debugged Arduino sketch, live simulator, relay chatter test &amp; downloadable <code>.ino</code></p>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Views">
+        <button class="tab-btn active" data-tab="sim" role="tab" aria-selected="true">Simulator &amp; Debugger</button>
+        <button class="tab-btn" data-tab="bugs" role="tab" aria-selected="false">Bugs Found &amp; Fixes (6)</button>
+        <button class="tab-btn" data-tab="code" role="tab" aria-selected="false">Corrected .ino Code</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: SIMULATOR -->
+    <section id="tab-sim" class="tab-panel active">
+      <div class="grid-sim">
+        <!-- Left: Diagram & Telemetry -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Tank &amp; Relay Visualizer</h2>
+            <div class="mode-switch" role="group" aria-label="Logic mode">
+              <button id="modeCorrected" class="active-good" type="button">Corrected Logic</button>
+              <button id="modeOriginal" type="button">Original Code</button>
+            </div>
+          </div>
+
+          <div class="telemetry">
+            <div class="stat">
+              <div class="stat-label">Pump State</div>
+              <div class="stat-value off" id="statPump">OFF</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Relay Pin D7</div>
+              <div class="stat-value" id="statPin">HIGH</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Relay Switches</div>
+              <div class="stat-value" id="statSwitches">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Top / Bottom ADC</div>
+              <div class="stat-value" id="statAdc">140 / 680</div>
+            </div>
+          </div>
+
+          <div class="reason-banner">
+            <div><strong>Status:</strong> <span id="statusReason">Startup stabilization</span></div>
+            <span class="badge badge-ok" id="statusBadge">Safe</span>
+          </div>
+
+          <div class="diagram-wrap">
+            <svg id="tankSvg" viewBox="0 0 600 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tank, sump tank, connecting pipe, pump and relay simulation">
+              <defs>
+                <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+                  <stop offset="100%" stop-color="#0284c7" stop-opacity="0.92"/>
+                </linearGradient>
+                <clipPath id="topTankClip">
+                  <rect x="330" y="34" width="180" height="122" rx="8"/>
+                </clipPath>
+                <clipPath id="botTankClip">
+                  <rect x="52" y="176" width="170" height="122" rx="8"/>
+                </clipPath>
+              </defs>
+
+              <!-- Background grid lines -->
+              <g stroke="#18243d" stroke-width="1">
+                <line x1="0" y1="66" x2="600" y2="66"/>
+                <line x1="0" y1="132" x2="600" y2="132"/>
+                <line x1="0" y1="198" x2="600" y2="198"/>
+                <line x1="0" y1="264" x2="600" y2="264"/>
+              </g>
+
+              <!-- Labels -->
+              <text x="330" y="23" fill="#e2e8f0" font-size="13" font-weight="700">Top Tank (Overhead) — Sensor A0</text>
+              <text x="52" y="165" fill="#e2e8f0" font-size="13" font-weight="700">Bottom Tank (Sump) — Sensor A1</text>
+
+              <!-- Pipe: Bottom tank -> Pump -> Top tank -->
+              <path d="M 222 268 L 266 268 M 318 268 L 352 268 L 352 178 L 420 178 L 420 156" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+              <path id="pipeWater" d="M 222 268 L 266 268 M 318 268 L 352 268 L 352 178 L 420 178 L 420 156" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Discharge pipe arrow in top tank -->
+              <path id="topSpout" d="M 420 34 L 420 62" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0"/>
+
+              <!-- Top Tank Body -->
+              <g clip-path="url(#topTankClip)">
+                <rect x="330" y="34" width="180" height="122" fill="#0f172a"/>
+                <rect id="topWaterRect" x="330" y="130" width="180" height="26" fill="url(#waterGrad)"/>
+                <line id="topSurfaceLine" x1="330" y1="130" x2="510" y2="130" stroke="#bae6fd" stroke-width="2" opacity="0.8"/>
+              </g>
+              <rect x="330" y="34" width="180" height="122" rx="8" fill="none" stroke="#475569" stroke-width="3"/>
+
+              <!-- Top Threshold lines -->
+              <line id="topHighLine" x1="322" y1="115" x2="518" y2="115" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="topHighTxt" x="522" y="119" fill="#4ade80" font-size="10" font-family="monospace">FULL 340</text>
+              <line id="topLowLine" x1="322" y1="125" x2="518" y2="125" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <text id="topLowTxt" x="522" y="129" fill="#38bdf8" font-size="10" font-family="monospace">ON 260</text>
+
+              <!-- Top Sensor Probe -->
+              <line x1="352" y1="34" x2="352" y2="148" stroke="#94a3b8" stroke-width="3"/>
+              <circle cx="352" cy="148" r="4" fill="#38bdf8"/>
+              <text x="420" y="100" text-anchor="middle" fill="#e2e8f0" font-size="18" font-weight="700" font-family="monospace" id="topSvgVal">140</text>
+              <text x="420" y="118" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace" id="topSvgPct">14%</text>
+
+              <!-- Bottom Tank Body -->
+              <g clip-path="url(#botTankClip)">
+                <rect x="52" y="176" width="170" height="122" fill="#0f172a"/>
+                <rect id="botWaterRect" x="52" y="217" width="170" height="81" fill="url(#waterGrad)"/>
+                <line id="botSurfaceLine" x1="52" y1="217" x2="222" y2="217" stroke="#bae6fd" stroke-width="2" opacity="0.8"/>
+              </g>
+              <rect x="52" y="176" width="170" height="122" rx="8" fill="none" stroke="#475569" stroke-width="3"/>
+
+              <!-- Bottom Threshold lines -->
+              <line id="botHighLine" x1="44" y1="258" x2="230" y2="258" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <text id="botHighTxt" x="234" y="253" fill="#38bdf8" font-size="10" font-family="monospace">OK 340</text>
+              <line id="botLowLine" x1="44" y1="268" x2="230" y2="268" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="botLowTxt" x="234" y="278" fill="#f87171" font-size="10" font-family="monospace">DRY 260</text>
+
+              <!-- Bottom Sensor Probe -->
+              <line x1="74" y1="176" x2="74" y2="290" stroke="#94a3b8" stroke-width="3"/>
+              <circle cx="74" cy="290" r="4" fill="#38bdf8"/>
+              <text x="137" y="242" text-anchor="middle" fill="#e2e8f0" font-size="18" font-weight="700" font-family="monospace" id="botSvgVal">680</text>
+              <text x="137" y="260" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace" id="botSvgPct">66%</text>
+
+              <!-- Pump Body -->
+              <circle id="pumpHousing" cx="292" cy="268" r="28" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
+              <g id="pumpRotor">
+                <line x1="292" y1="248" x2="292" y2="288" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                <line x1="272" y1="268" x2="312" y2="268" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+              </g>
+              <circle cx="292" cy="268" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <text x="292" y="314" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">WATER PUMP</text>
+
+              <!-- Relay & Arduino Box -->
+              <rect x="405" y="205" width="165" height="94" rx="10" fill="#111a2e" stroke="#334155" stroke-width="2"/>
+              <text x="487" y="227" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">5V Relay Module (D7)</text>
+              <circle id="relayLed" cx="428" cy="252" r="7" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+              <text x="444" y="256" fill="#cbd5e1" font-size="11" font-family="monospace" id="relayLedText">COIL: OFF</text>
+              <text x="421" y="279" fill="#94a3b8" font-size="10.5" font-family="monospace" id="relayPinText">D7=HIGH (Active-LOW)</text>
+              <!-- Signal wire to pump -->
+              <path d="M 405 268 L 320 268" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.7"/>
+              <!-- Boot glitch badge -->
+              <g id="glitchAlert" opacity="0">
+                <rect x="415" y="284" width="145" height="14" rx="4" fill="#ef4444"/>
+                <text x="487" y="294" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700">BOOT GLITCH DETECTED!</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="scenarios">
+            <button class="btn" id="scFill" type="button">Normal Fill</button>
+            <button class="btn" id="scFull" type="button">Top Full</button>
+            <button class="btn" id="scDry" type="button">Sump Dry</button>
+            <button class="btn" id="scBound" type="button">Exact 300</button>
+            <button class="btn" id="scRipple" type="button">Ripple / Chatter Test</button>
+            <button class="btn" id="scPhysics" type="button">Auto Water Flow: OFF</button>
+            <button class="btn" id="scBoot" type="button">Simulate Reset / Boot</button>
+          </div>
+        </div>
+
+        <!-- Right: Controls & Calibration -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Sensor Inputs &amp; Calibration</h2>
+            <button class="btn" id="btnResetStats" type="button">Reset Counter</button>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Top Tank Sensor (<code>A0</code>)</span>
+                <code id="lblTopVal">140</code>
+              </div>
+              <input id="slTop" type="range" min="0" max="1023" value="140" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Bottom Tank Sensor (<code>A1</code>)</span>
+                <code id="lblBotVal">680</code>
+              </div>
+              <input id="slBot" type="range" min="0" max="1023" value="680" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Water Ripple / ADC Noise (±)</span>
+                <code id="lblNoise">±0</code>
+              </div>
+              <input id="slNoise" type="range" min="0" max="60" value="0" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="two-col-mini">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>Top Refill (ON)</span>
+                  <code id="lblTopLow">260</code>
+                </div>
+                <input id="slTopLow" type="range" min="50" max="900" value="260" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>Top Full (OFF)</span>
+                  <code id="lblTopHigh">340</code>
+                </div>
+                <input id="slTopHigh" type="range" min="80" max="980" value="340" />
+              </div>
+            </div>
+
+            <div class="two-col-mini">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>Sump Dry (OFF)</span>
+                  <code id="lblBotLow">260</code>
+                </div>
+                <input id="slBotLow" type="range" min="50" max="900" value="260" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>Sump OK (ON)</span>
+                  <code id="lblBotHigh">340</code>
+                </div>
+                <input id="slBotHigh" type="range" min="80" max="980" value="340" />
+              </div>
+            </div>
+            <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">
+              Original mode uses a single <code>waterThreshold = 300</code> with zero hysteresis or smoothing. Changing thresholds above also updates the <strong>Corrected .ino Code</strong> tab automatically.
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Min Restart Delay (<code>MIN_RESTART_GAP_MS</code>)</span>
+                <code id="lblRestartGap">2000 ms</code>
+              </div>
+              <input id="slRestartGap" type="range" min="0" max="5000" step="250" value="2000" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Relay Module Polarity</span>
+                <select id="selPolarity" aria-label="Relay module polarity">
+                  <option value="low" selected>Active-LOW (LOW = ON)</option>
+                  <option value="high">Active-HIGH (HIGH = ON)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="note-box" style="margin-top:8px;">
+            <strong>Try the chatter test:</strong> Click <strong>Ripple / Chatter Test</strong> in <em>Corrected Logic</em> (watch <strong>Relay Switches</strong> stay calm), then toggle to <em>Original Code</em> and watch the pump chatter rapidly!
+          </div>
+        </div>
+      </div>
+
+      <!-- Serial Monitor -->
+      <div class="card serial-card">
+        <div class="card-header">
+          <h2 class="card-title">Serial Monitor <span style="font-family:var(--mono); font-size:0.78rem; color:var(--muted); font-weight:500;">9600 baud</span></h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:0.8rem; color:var(--muted); display:flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="chkTs" checked /> Timestamps
+            </label>
+            <button class="btn" id="btnPauseLog" type="button">Pause</button>
+            <button class="btn" id="btnClearLog" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="serial-log" id="serialLog" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BUGS FOUND -->
+    <section id="tab-bugs" class="tab-panel">
+      <div class="bug-list">
+        <article class="bug-item">
+          <div class="bug-head">
+            <h3>1. Relay Boot Glitch in <code>setup()</code></h3>
+            <span class="badge badge-crit">Critical Hardware</span>
+          </div>
+          <p class="bug-desc">
+            Setting <code>pinMode(relayPin, OUTPUT)</code> before <code>digitalWrite(relayPin, HIGH)</code> briefly drives the pin <code>LOW</code> (the default output register state on AVR Arduinos). On an Active-LOW relay module, this causes the pump to click/pulse ON every time the Arduino powers up or resets.
+          </p>
+          <div class="diff-grid">
+            <div class="snippet">
+              <div class="snippet-label before">Before (Original)</div>
+              <pre>pinMode(relayPin, OUTPUT);
+digitalWrite(relayPin, HIGH);</pre>
+            </div>
+            <div class="snippet">
+              <div class="snippet-label after">After (Corrected)</div>
+              <pre>digitalWrite(RELAY_PIN, RELAY_OFF);
+pinMode(RELAY_PIN, OUTPUT);</pre>
+            </div>
+          </div>
+        </article>
+
+        <article class="bug-item">
+          <div class="bug-head">
+            <h3>2. No Hysteresis (Relay Chattering Around <code>300</code>)</h3>
+            <span class="badge badge-logic">Logic Bug</span>
+          </div>
+          <p class="bug-desc">
+            Both ON and OFF decisions depend on the same single number (<code>waterThreshold = 300</code>). Water ripples, pump vibration, or electrical noise around <code>300</code> (e.g. 298 → 302 → 299) will rapidly toggle the relay ON and OFF, wearing out relay contacts and damaging the pump motor.
+          </p>
+          <div class="diff-grid">
+            <div class="snippet">
+              <div class="snippet-label before">Before (Original)</div>
+              <pre>if (bottomWaterLevel &gt; 300 &amp;&amp; topWaterLevel &lt; 300) {
+  digitalWrite(relayPin, LOW);
+} else {
+  digitalWrite(relayPin, HIGH);
+}</pre>
+            </div>
+            <div class="snippet">
+              <div class="snippet-label after">After (Corrected)</div>
+              <pre>if (bottom &lt;= BOTTOM_DRY_THRESHOLD) setPump(false, ...);
+else if (top &gt;= TOP_FULL_THRESHOLD) setPump(false, ...);
+else if (!pumpOn &amp;&amp; bottom &gt;= BOTTOM_OK_THRESHOLD
+         &amp;&amp; top &lt;= TOP_REFILL_THRESHOLD) setPump(true, ...);</pre>
+            </div>
+          </div>
+        </article>
+
+        <article class="bug-item">
+          <div class="bug-head">
+            <h3>3. Unfiltered Single <code>analogRead()</code> Readings</h3>
+            <span class="badge badge-stab">Stability</span>
+          </div>
+          <p class="bug-desc">
+            Reading <code>A0</code> and <code>A1</code> back-to-back with a single <code>analogRead()</code> leaves the AVR's shared ADC sample-and-hold capacitor susceptible to cross-talk between pins and transient spikes when the pump switches. Discarding the first read and averaging 8 samples produces clean, reliable readings.
+          </p>
+          <div class="diff-grid">
+            <div class="snippet">
+              <div class="snippet-label before">Before (Original)</div>
+              <pre>int topWaterLevel = analogRead(topSensorPin);
+int bottomWaterLevel = analogRead(bottomSensorPin);</pre>
+            </div>
+            <div class="snippet">
+              <div class="snippet-label after">After (Corrected)</div>
+              <pre>int readSmoothAnalog(int pin) {
+  analogRead(pin); // Settle ADC mux
+  delayMicroseconds(200);
+  long sum = 0;
+  for (int i = 0; i &lt; 8; i++) sum += analogRead(pin);
+  return (int)(sum / 8);
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <article class="bug-item">
+          <div class="bug-head">
+            <h3>4. No Anti-Short-Cycle Restart Protection</h3>
+            <span class="badge badge-logic">Motor Protection</span>
+          </div>
+          <p class="bug-desc">
+            If the sump barely refills or the water splashes briefly, the pump can immediately restart right after shutting down. Adding a non-blocking <code>MIN_RESTART_GAP_MS</code> (2 seconds by default) enforces a minimum rest period before turning back ON, while keeping dry-run and overflow stops instantaneous.
+          </p>
+          <div class="diff-grid">
+            <div class="snippet">
+              <div class="snippet-label before">Before (Original)</div>
+              <pre>// Immediate restart on next loop() (500 ms later)
+delay(500);</pre>
+            </div>
+            <div class="snippet">
+              <div class="snippet-label after">After (Corrected)</div>
+              <pre>if (now - lastOffMs &gt;= MIN_RESTART_GAP_MS) {
+  setPump(true, "Filling top tank");
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <article class="bug-item">
+          <div class="bug-head">
+            <h3>5. Hardcoded Active-LOW Relay Logic &amp; Blocking <code>delay(500)</code></h3>
+            <span class="badge badge-stab">Maintainability</span>
+          </div>
+          <p class="bug-desc">
+            Scattering raw <code>HIGH</code>/<code>LOW</code> calls makes it easy to invert the logic if you swap in an Active-HIGH relay module. Defining <code>RELAY_ACTIVE_LOW</code>, <code>RELAY_ON</code>, and <code>RELAY_OFF</code> fixes that in one place. Replacing <code>delay(500)</code> with rollover-safe <code>millis()</code> keeps the sketch non-blocking if you later add buttons, LEDs, or an LCD.
+          </p>
+          <div class="diff-grid">
+            <div class="snippet">
+              <div class="snippet-label before">Before (Original)</div>
+              <pre>digitalWrite(relayPin, LOW); // Magic polarity
+delay(500); // Blocks CPU</pre>
+            </div>
+            <div class="snippet">
+              <div class="snippet-label after">After (Corrected)</div>
+              <pre>const bool RELAY_ACTIVE_LOW = true;
+const uint8_t RELAY_ON  = RELAY_ACTIVE_LOW ? LOW : HIGH;
+const uint8_t RELAY_OFF = RELAY_ACTIVE_LOW ? HIGH : LOW;
+if (!firstRun &amp;&amp; (now - lastCheckMs &lt; CHECK_INTERVAL_MS)) return;</pre>
+            </div>
+          </div>
+        </article>
+
+        <article class="bug-item">
+          <div class="bug-head">
+            <h3>6. Missing Pump State &amp; Reason in Serial Diagnostics</h3>
+            <span class="badge badge-ok">Debuggability</span>
+          </div>
+          <p class="bug-desc">
+            The original code only printed raw tank numbers, so during calibration you couldn't see whether the pump was ON, OFF, blocked by dry-run protection, or waiting inside the hysteresis band. The corrected sketch logs pump state and exact decision reason while storing strings in flash with <code>F()</code> to conserve SRAM.
+          </p>
+          <div class="diff-grid">
+            <div class="snippet">
+              <div class="snippet-label before">Before (Original)</div>
+              <pre>Top Tank: 295 | Bottom Tank: 305</pre>
+            </div>
+            <div class="snippet">
+              <div class="snippet-label after">After (Corrected)</div>
+              <pre>Top Tank: 295 | Bottom Tank: 305 | Pump: OFF (Waiting for sump refill)</pre>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="note-box">
+        <strong>Hardware Safety Reminders (before wiring a real pump):</strong>
+        <ul>
+          <li>If controlling a mains AC pump (110V/230V), keep mains wiring strictly isolated from the Arduino side and use an opto-isolated relay rated above your pump's starting (inductive) current.</li>
+          <li>Standard resistive water-level probe PCBs corrode over time when powered continuously with 5V DC. For long-term installations, use stainless-steel float switches, ultrasonic sensors, or power the resistive sensor briefly from a digital pin only during reads.</li>
+          <li>If your specific sensor outputs <strong>low values when wet</strong> instead of high values when wet, invert the reading with <code>1023 - readSmoothAnalog(pin)</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: CORRECTED CODE -->
+    <section id="tab-code" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Corrected Arduino Sketch (<code>water_tank_controller.ino</code>)</h2>
+            <p class="subtitle" style="margin-top:3px;">Synced live with your threshold, delay, and relay polarity settings from the Simulator tab.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="btnToggleDiff" type="button">Compare vs Original</button>
+            <button class="btn" id="btnCopyCode" type="button">Copy Code</button>
+            <button class="btn primary" id="btnDownloadIno" type="button">Download .ino</button>
+          </div>
+        </div>
+
+        <div id="singleCodeWrap" class="code-full">
+          <pre id="highlightedCode"></pre>
+        </div>
+
+        <div id="sideBySideWrap" class="diff-grid" style="display:none;">
+          <div class="snippet">
+            <div class="snippet-label before">Original Code (Buggy)</div>
+            <pre id="origCodeView" style="max-height:600px; overflow:auto;"></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-label after">Corrected Code (Debugged)</div>
+            <pre id="newCodeView" style="max-height:600px; overflow:auto;"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-tip">
+      Self-contained offline HTML utility — zero external dependencies required.
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status">Copied to clipboard</div>
+
+  <script>
+    (function () {
+      const ORIGINAL_CODE = `// Pin Definitions
+const int topSensorPin = A0;    // Sensor in Top Tank (Overhead)
+const int bottomSensorPin = A1; // Sensor in Bottom Tank (Sump)
+const int relayPin = 7;         // 5V Relay Module IN pin
+
+// Water detection threshold (0 to 1023)
+// Adjust this value if the sensor triggers too early or too late
+const int waterThreshold = 300; 
+
+void setup() {
+  pinMode(relayPin, OUTPUT);
+  
+  // Keep pump OFF at startup (Most 5V relays are Active-LOW, so HIGH = OFF)
+  digitalWrite(relayPin, HIGH); 
+  
+  // Start Serial Monitor to check sensor readings
+  Serial.begin(9600);
+}
+
+void loop() {
+  // Read values from both water sensors
+  int topWaterLevel = analogRead(topSensorPin);
+  int bottomWaterLevel = analogRead(bottomSensorPin);
+
+  // Print readings to Serial Monitor for easy calibration
+  Serial.print("Top Tank: ");
+  Serial.print(topWaterLevel);
+  Serial.print(" | Bottom Tank: ");
+  Serial.println(bottomWaterLevel);
+
+  // Logic: Turn pump ON only if bottom tank has water AND top tank is not full
+  if (bottomWaterLevel > waterThreshold && topWaterLevel < waterThreshold) {
+    digitalWrite(relayPin, LOW);  // Turn Pump ON (Active-LOW Relay)
+  } 
+  else {
+    digitalWrite(relayPin, HIGH); // Turn Pump OFF
+  }
+
+  delay(500); // Wait 0.5 seconds before checking again
+}`;
+
+      const state = {
+        mode: "corrected", // "corrected" | "original"
+        topBase: 140,
+        botBase: 680,
+        noise: 0,
+        topLow: 260,
+        topHigh: 340,
+        botLow: 260,
+        botHigh: 340,
+        restartGapMs: 2000,
+        activeLow: true,
+        pumpOn: false,
+        switches: 0,
+        lastOffMs: 0,
+        lastReason: "Startup stabilization",
+        physics: false,
+        rippleActive: false,
+        ripplePhase: 0,
+        logPaused: false,
+        topDisplay: 140,
+        botDisplay: 680,
+        topSmoothBuf: [],
+        botSmoothBuf: [],
+        glitchTimer: 0,
+        bootTimeMs: Date.now()
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function buildCorrectedCode() {
+        const activeLowStr = state.activeLow ? "true" : "false";
+        return `// ============================================================================
+// Automatic Water Tank Pump Controller (Corrected & Debugged)
+// Board: Arduino Uno / Nano / Mega (5V AVR)
+// ============================================================================
+
+// Pin Definitions
+const int TOP_SENSOR_PIN    = A0; // Sensor in Top Tank (Overhead)
+const int BOTTOM_SENSOR_PIN = A1; // Sensor in Bottom Tank (Sump)
+const int RELAY_PIN         = 7;  // Relay Module IN pin
+
+// Relay Polarity Configuration
+// Most 5V relay modules are Active-LOW (LOW = ON, HIGH = OFF).
+// Set to false if your relay module is Active-HIGH.
+const bool RELAY_ACTIVE_LOW = ${activeLowStr};
+const uint8_t RELAY_ON      = RELAY_ACTIVE_LOW ? LOW  : HIGH;
+const uint8_t RELAY_OFF     = RELAY_ACTIVE_LOW ? HIGH : LOW;
+
+// Hysteresis Thresholds (0 to 1023)
+// Prevents relay chattering caused by ripples or sensor noise.
+// Adjust these after checking readings in the Serial Monitor (9600 baud).
+const int TOP_REFILL_THRESHOLD = ${state.topLow}; // Start pump when top tank is at or below this
+const int TOP_FULL_THRESHOLD   = ${state.topHigh}; // Stop pump immediately when top tank reaches this
+
+const int BOTTOM_DRY_THRESHOLD = ${state.botLow}; // Stop pump immediately (dry-run) at or below this
+const int BOTTOM_OK_THRESHOLD  = ${state.botHigh}; // Allow pump start when sump reaches this
+
+// Filtering & Timing Settings
+const int ADC_SAMPLES                  = 8;    // Samples averaged per reading
+const unsigned long CHECK_INTERVAL_MS  = 500;  // Non-blocking poll interval (ms)
+const unsigned long MIN_RESTART_GAP_MS = ${state.restartGapMs}; // Minimum OFF time before restarting (ms)
+
+// Runtime State
+bool pumpOn = false;
+bool firstRun = true;
+unsigned long lastCheckMs = 0;
+unsigned long lastOffMs = 0;
+const char* lastReason = "Startup stabilization";
+
+// Read a smoothed analog value (discards first read after ADC channel switch)
+int readSmoothAnalog(int pin) {
+  analogRead(pin); // Allow AVR ADC sample-and-hold capacitor to settle
+  delayMicroseconds(200);
+
+  long sum = 0;
+  for (int i = 0; i < ADC_SAMPLES; i++) {
+    sum += analogRead(pin);
+    delayMicroseconds(200);
+  }
+  return (int)(sum / ADC_SAMPLES);
+}
+
+void setPump(bool turnOn, const char* reason) {
+  if (turnOn != pumpOn) {
+    pumpOn = turnOn;
+    digitalWrite(RELAY_PIN, pumpOn ? RELAY_ON : RELAY_OFF);
+    if (!pumpOn) {
+      lastOffMs = millis();
+    }
+  }
+  lastReason = reason;
+}
+
+void setup() {
+  // Set the OFF output state BEFORE switching pinMode to OUTPUT.
+  // This prevents a momentary LOW click/glitch on Active-LOW relays at boot.
+  digitalWrite(RELAY_PIN, RELAY_OFF);
+  pinMode(RELAY_PIN, OUTPUT);
+
+  Serial.begin(9600);
+  Serial.println(F("Water Tank Controller Ready (Hysteresis + Dry-Run Protection)"));
+
+  lastOffMs = millis();
+}
+
+void loop() {
+  unsigned long now = millis();
+  if (!firstRun && (now - lastCheckMs < CHECK_INTERVAL_MS)) {
+    return; // Non-blocking timing keeps loop responsive
+  }
+  firstRun = false;
+  lastCheckMs = now;
+
+  // Read smoothed sensor values (0 to 1023)
+  int topWaterLevel = readSmoothAnalog(TOP_SENSOR_PIN);
+  int bottomWaterLevel = readSmoothAnalog(BOTTOM_SENSOR_PIN);
+  unsigned long offDuration = now - lastOffMs;
+
+  // Control logic with hysteresis and immediate safety shutoffs
+  if (bottomWaterLevel <= BOTTOM_DRY_THRESHOLD) {
+    // Immediate dry-run protection
+    setPump(false, "Dry-run protection (Sump low)");
+  } else if (topWaterLevel >= TOP_FULL_THRESHOLD) {
+    // Immediate overflow protection
+    setPump(false, "Top tank full");
+  } else if (!pumpOn) {
+    if (bottomWaterLevel >= BOTTOM_OK_THRESHOLD && topWaterLevel <= TOP_REFILL_THRESHOLD) {
+      if (offDuration >= MIN_RESTART_GAP_MS) {
+        setPump(true, "Filling top tank");
+      } else {
+        lastReason = "Waiting restart delay";
+      }
+    } else if (bottomWaterLevel < BOTTOM_OK_THRESHOLD) {
+      lastReason = "Waiting for sump refill";
+    } else {
+      lastReason = "Top tank in hysteresis band";
+    }
+  } else {
+    // Pump stays ON inside the hysteresis band until full or sump dry
+    lastReason = "Filling top tank (holding)";
+  }
+
+  // Serial Monitor diagnostics (9600 baud)
+  Serial.print(F("Top Tank: "));
+  Serial.print(topWaterLevel);
+  Serial.print(F(" | Bottom Tank: "));
+  Serial.print(bottomWaterLevel);
+  Serial.print(F(" | Pump: "));
+  Serial.print(pumpOn ? F("ON") : F("OFF"));
+  Serial.print(F(" ("));
+  Serial.print(lastReason);
+  Serial.println(F(")"));
+}`;
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function highlightCpp(code) {
+        const re = /(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:const|if|else|for|return|void|bool|int|long|unsigned|uint8_t|char|true|false|LOW|HIGH|OUTPUT)\b|\b(?:analogRead|digitalWrite|pinMode|delayMicroseconds|delay|millis|Serial\.begin|Serial\.print|Serial\.println|F|readSmoothAnalog|setPump|setup|loop)\b|\b\d+\b)/g;
+        let out = "";
+        let lastIdx = 0;
+        let m;
+        while ((m = re.exec(code)) !== null) {
+          out += escapeHtml(code.slice(lastIdx, m.index));
+          const tok = m[0];
+          if (tok.startsWith("//")) {
+            out += `<span class="tok-com">${escapeHtml(tok)}</span>`;
+          } else if (tok.startsWith('"')) {
+            out += `<span class="tok-str">${escapeHtml(tok)}</span>`;
+          } else if (/^\d+$/.test(tok)) {
+            out += `<span class="tok-num">${tok}</span>`;
+          } else if (/^(const|if|else|for|return|true|false|LOW|HIGH|OUTPUT)$/.test(tok)) {
+            out += `<span class="tok-kw">${tok}</span>`;
+          } else if (/^(void|bool|int|long|unsigned|uint8_t|char)$/.test(tok)) {
+            out += `<span class="tok-type">${tok}</span>`;
+          } else {
+            out += `<span class="tok-fn">${escapeHtml(tok)}</span>`;
+          }
+          lastIdx = re.lastIndex;
+        }
+        out += escapeHtml(code.slice(lastIdx));
+        return out;
+      }
+
+      function renderCodeTab() {
+        const code = buildCorrectedCode();
+        el("highlightedCode").innerHTML = highlightCpp(code);
+        el("newCodeView").innerHTML = highlightCpp(code);
+        el("origCodeView").innerHTML = highlightCpp(ORIGINAL_CODE);
+      }
+
+      function showToast(msg) {
+        const t = el("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), 2000);
+      }
+
+      function appendLog(text, cls = "") {
+        if (state.logPaused) return;
+        const box = el("serialLog");
+        const line = document.createElement("div");
+        line.className = "log-line " + cls;
+        const elapsed = ((Date.now() - state.bootTimeMs) / 1000).toFixed(1).padStart(6, " ");
+        const tsHtml = el("chkTs").checked ? `<span class="log-ts">[${elapsed}s]</span> ` : "";
+        line.innerHTML = tsHtml + escapeHtml(text);
+        box.appendChild(line);
+        while (box.childNodes.length > 120) {
+          box.removeChild(box.firstChild);
+        }
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      function sampleAnalog(base, jitterAmp) {
+        const jitter = jitterAmp > 0 ? Math.round((Math.random() * 2 - 1) * jitterAmp) : 0;
+        return clamp(Math.round(base + jitter), 0, 1023);
+      }
+
+      function avgSmooth(buf, val) {
+        buf.push(val);
+        while (buf.length > 4) buf.shift();
+        const s = buf.reduce((a, b) => a + b, 0);
+        return Math.round(s / buf.length);
+      }
+
+      function updateVisuals() {
+        const topVal = clamp(Math.round(state.topDisplay), 0, 1023);
+        const botVal = clamp(Math.round(state.botDisplay), 0, 1023);
+
+        // Top tank geometry: y=34..156 (height 122)
+        const topH = Math.round((topVal / 1023) * 122);
+        const topY = 156 - topH;
+        el("topWaterRect").setAttribute("y", topY);
+        el("topWaterRect").setAttribute("height", topH);
+        el("topSurfaceLine").setAttribute("y1", topY);
+        el("topSurfaceLine").setAttribute("y2", topY);
+        el("topSurfaceLine").setAttribute("opacity", topH > 2 ? "0.85" : "0");
+        el("topSvgVal").textContent = topVal;
+        el("topSvgPct").textContent = Math.round((topVal / 1023) * 100) + "%";
+
+        // Bottom tank geometry: y=176..298 (height 122)
+        const botH = Math.round((botVal / 1023) * 122);
+        const botY = 298 - botH;
+        el("botWaterRect").setAttribute("y", botY);
+        el("botWaterRect").setAttribute("height", botH);
+        el("botSurfaceLine").setAttribute("y1", botY);
+        el("botSurfaceLine").setAttribute("y2", botY);
+        el("botSurfaceLine").setAttribute("opacity", botH > 2 ? "0.85" : "0");
+        el("botSvgVal").textContent = botVal;
+        el("botSvgPct").textContent = Math.round((botVal / 1023) * 100) + "%";
+
+        // Threshold marker lines
+        const isOrig = state.mode === "original";
+        const tHigh = isOrig ? 300 : state.topHigh;
+        const tLow = isOrig ? 300 : state.topLow;
+        const bHigh = isOrig ? 300 : state.botHigh;
+        const bLow = isOrig ? 300 : state.botLow;
+
+        const tHighY = Math.round(156 - (tHigh / 1023) * 122);
+        const tLowY = Math.round(156 - (tLow / 1023) * 122);
+        el("topHighLine").setAttribute("y1", tHighY);
+        el("topHighLine").setAttribute("y2", tHighY);
+        el("topHighTxt").setAttribute("y", tHighY + 3);
+        el("topHighTxt").textContent = isOrig ? "TH 300" : "FULL " + tHigh;
+
+        el("topLowLine").setAttribute("y1", tLowY);
+        el("topLowLine").setAttribute("y2", tLowY);
+        el("topLowLine").setAttribute("opacity", isOrig ? "0" : "1");
+        el("topLowTxt").setAttribute("y", tLowY + 11);
+        el("topLowTxt").setAttribute("opacity", isOrig ? "0" : "1");
+        el("topLowTxt").textContent = "ON " + tLow;
+
+        const bHighY = Math.round(298 - (bHigh / 1023) * 122);
+        const bLowY = Math.round(298 - (bLow / 1023) * 122);
+        el("botHighLine").setAttribute("y1", bHighY);
+        el("botHighLine").setAttribute("y2", bHighY);
+        el("botHighTxt").setAttribute("y", bHighY - 4);
+        el("botHighTxt").textContent = isOrig ? "TH 300" : "OK " + bHigh;
+
+        el("botLowLine").setAttribute("y1", bLowY);
+        el("botLowLine").setAttribute("y2", bLowY);
+        el("botLowLine").setAttribute("opacity", isOrig ? "0" : "1");
+        el("botLowTxt").setAttribute("y", bLowY + 10);
+        el("botLowTxt").setAttribute("opacity", isOrig ? "0" : "1");
+        el("botLowTxt").textContent = "DRY " + bLow;
+
+        // Pipe / Pump / Relay animations
+        const pipe = el("pipeWater");
+        const rotor = el("pumpRotor");
+        const spout = el("topSpout");
+        const relayLed = el("relayLed");
+        const housing = el("pumpHousing");
+        const pinOn = state.activeLow ? "LOW" : "HIGH";
+        const pinOff = state.activeLow ? "HIGH" : "LOW";
+        const curPin = state.pumpOn ? pinOn : pinOff;
+        const polText = state.activeLow ? "Active-LOW" : "Active-HIGH";
+
+        if (state.pumpOn) {
+          pipe.setAttribute("stroke", "#38bdf8");
+          pipe.classList.add("flow-dash");
+          rotor.classList.add("rotor-spin");
+          spout.setAttribute("opacity", "1");
+          spout.classList.add("flow-dash");
+          relayLed.setAttribute("fill", "#22c55e");
+          relayLed.setAttribute("stroke", "#86efac");
+          housing.setAttribute("stroke", "#22c55e");
+          el("relayLedText").textContent = "COIL: ON";
+        } else {
+          pipe.setAttribute("stroke", "#1e293b");
+          pipe.classList.remove("flow-dash");
+          rotor.classList.remove("rotor-spin");
+          spout.setAttribute("opacity", "0");
+          spout.classList.remove("flow-dash");
+          relayLed.setAttribute("fill", "#334155");
+          relayLed.setAttribute("stroke", "#64748b");
+          housing.setAttribute("stroke", "#64748b");
+          el("relayLedText").textContent = "COIL: OFF";
+        }
+        el("relayPinText").textContent = `D7=${curPin} (${polText})`;
+
+        // Telemetry text
+        const statPump = el("statPump");
+        statPump.textContent = state.pumpOn ? "ON" : "OFF";
+        statPump.className = "stat-value " + (state.pumpOn ? "on" : "off");
+
+        const statPin = el("statPin");
+        statPin.textContent = curPin;
+        statPin.className = "stat-value " + (state.pumpOn ? "on" : "off");
+
+        const statSw = el("statSwitches");
+        statSw.textContent = state.switches;
+        statSw.className = "stat-value " + (state.switches >= 6 ? "warn" : "");
+
+        el("statAdc").textContent = `${topVal} / ${botVal}`;
+        el("statusReason").textContent = state.lastReason;
+
+        const badge = el("statusBadge");
+        if (state.glitchTimer > 0) {
+          badge.className = "badge badge-crit";
+          badge.textContent = "Boot Glitch";
+          el("glitchAlert").setAttribute("opacity", "1");
+        } else {
+          el("glitchAlert").setAttribute("opacity", "0");
+          if (state.lastReason.includes("Dry-run")) {
+            badge.className = "badge badge-crit";
+            badge.textContent = "Dry-Run Stop";
+          } else if (state.mode === "original" && state.switches >= 6) {
+            badge.className = "badge badge-logic";
+            badge.textContent = "Chattering";
+          } else if (state.pumpOn) {
+            badge.className = "badge badge-ok";
+            badge.textContent = "Pumping";
+          } else {
+            badge.className = "badge badge-stab";
+            badge.textContent = "Idle / Safe";
+          }
+        }
+      }
+
+      function simTick() {
+        if (state.glitchTimer > 0) {
+          state.glitchTimer -= 1;
+        }
+
+        // Optional ripple oscillation scenario
+        if (state.rippleActive) {
+          state.ripplePhase += 1;
+          // Swing top tank right across 300 (275..325)
+          const wave = Math.round(Math.sin(state.ripplePhase * 1.15) * 26);
+          state.topBase = 300 + wave;
+          state.botBase = 620;
+          el("slTop").value = state.topBase;
+          el("slBot").value = state.botBase;
+          el("lblTopVal").textContent = state.topBase;
+          el("lblBotVal").textContent = state.botBase;
+        }
+
+        // Optional water flow physics
+        if (state.physics && !state.rippleActive) {
+          if (state.pumpOn) {
+            state.topBase = clamp(state.topBase + 22, 0, 1023);
+            state.botBase = clamp(state.botBase - 16, 0, 1023);
+          } else {
+            // Gentle drain from top tank & gentle sump refill
+            state.topBase = clamp(state.topBase - 8, 0, 1023);
+            state.botBase = clamp(state.botBase + 10, 0, 1023);
+          }
+          el("slTop").value = Math.round(state.topBase);
+          el("slBot").value = Math.round(state.botBase);
+          el("lblTopVal").textContent = Math.round(state.topBase);
+          el("lblBotVal").textContent = Math.round(state.botBase);
+        }
+
+        const rawTop = sampleAnalog(state.topBase, state.noise);
+        const rawBot = sampleAnalog(state.botBase, state.noise);
+        const prevPump = state.pumpOn;
+        const now = Date.now();
+
+        if (state.mode === "original") {
+          state.topDisplay = rawTop;
+          state.botDisplay = rawBot;
+          if (rawBot > 300 && rawTop < 300) {
+            state.pumpOn = true;
+            state.lastReason = "Original: bottom > 300 && top < 300";
+          } else {
+            state.pumpOn = false;
+            if (rawBot === 300 || rawTop === 300) {
+              state.lastReason = "Original: exact 300 boundary -> OFF";
+            } else {
+              state.lastReason = "Original: condition false -> OFF";
+            }
+          }
+          if (state.pumpOn !== prevPump) {
+            state.switches += 1;
+            if (!state.pumpOn) state.lastOffMs = now;
+          }
+          const logCls = state.switches >= 6 && state.pumpOn !== prevPump ? "log-warn" : (state.pumpOn ? "log-on" : "log-off");
+          appendLog(`Top Tank: ${rawTop} | Bottom Tank: ${rawBot}`, logCls);
+        } else {
+          const topVal = avgSmooth(state.topSmoothBuf, rawTop);
+          const botVal = avgSmooth(state.botSmoothBuf, rawBot);
+          state.topDisplay = topVal;
+          state.botDisplay = botVal;
+          const offDuration = now - state.lastOffMs;
+
+          let nextOn = state.pumpOn;
+          if (botVal <= state.botLow) {
+            nextOn = false;
+            state.lastReason = "Dry-run protection (Sump low)";
+          } else if (topVal >= state.topHigh) {
+            nextOn = false;
+            state.lastReason = "Top tank full";
+          } else if (!state.pumpOn) {
+            if (botVal >= state.botHigh && topVal <= state.topLow) {
+              if (offDuration >= state.restartGapMs) {
+                nextOn = true;
+                state.lastReason = "Filling top tank";
+              } else {
+                state.lastReason = `Waiting restart delay (${Math.ceil((state.restartGapMs - offDuration) / 100) / 10}s)`;
+              }
+            } else if (botVal < state.botHigh) {
+              state.lastReason = "Waiting for sump refill";
+            } else {
+              state.lastReason = "Top tank in hysteresis band";
+            }
+          } else {
+            state.lastReason = "Filling top tank (holding)";
+          }
+
+          if (nextOn !== state.pumpOn) {
+            state.pumpOn = nextOn;
+            state.switches += 1;
+            if (!state.pumpOn) state.lastOffMs = now;
+          }
+
+          const logCls = state.lastReason.includes("Dry-run")
+            ? "log-err"
+            : state.pumpOn
+              ? "log-on"
+              : "log-off";
+          appendLog(
+            `Top Tank: ${topVal} | Bottom Tank: ${botVal} | Pump: ${state.pumpOn ? "ON" : "OFF"} (${state.lastReason})`,
+            logCls
+          );
+        }
+
+        updateVisuals();
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          el("tab-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Mode switch
+      function setMode(mode) {
+        state.mode = mode;
+        state.switches = 0;
+        state.topSmoothBuf = [];
+        state.botSmoothBuf = [];
+        el("modeCorrected").className = mode === "corrected" ? "active-good" : "";
+        el("modeOriginal").className = mode === "original" ? "active-bad" : "";
+        appendLog(
+          mode === "original"
+            ? "--- Switched to ORIGINAL code (single threshold 300, no hysteresis) ---"
+            : "--- Switched to CORRECTED code (hysteresis + smoothing + safe boot) ---",
+          mode === "original" ? "log-warn" : "log-on"
+        );
+        updateVisuals();
+      }
+
+      el("modeCorrected").addEventListener("click", () => setMode("corrected"));
+      el("modeOriginal").addEventListener("click", () => setMode("original"));
+
+      // Sliders
+      el("slTop").addEventListener("input", (e) => {
+        state.rippleActive = false;
+        el("scRipple").classList.remove("active-toggle");
+        state.topBase = Number(e.target.value);
+        el("lblTopVal").textContent = state.topBase;
+      });
+
+      el("slBot").addEventListener("input", (e) => {
+        state.rippleActive = false;
+        el("scRipple").classList.remove("active-toggle");
+        state.botBase = Number(e.target.value);
+        el("lblBotVal").textContent = state.botBase;
+      });
+
+      el("slNoise").addEventListener("input", (e) => {
+        state.noise = Number(e.target.value);
+        el("lblNoise").textContent = "±" + state.noise;
+      });
+
+      function syncThresholds(changed) {
+        let tl = Number(el("slTopLow").value);
+        let th = Number(el("slTopHigh").value);
+        let bl = Number(el("slBotLow").value);
+        let bh = Number(el("slBotHigh").value);
+
+        if (changed === "tl" && tl >= th - 20) th = clamp(tl + 20, 80, 980);
+        if (changed === "th" && th <= tl + 20) tl = clamp(th - 20, 50, 900);
+        if (changed === "bl" && bl >= bh - 20) bh = clamp(bl + 20, 80, 980);
+        if (changed === "bh" && bh <= bl + 20) bl = clamp(bh - 20, 50, 900);
+
+        state.topLow = tl;
+        state.topHigh = th;
+        state.botLow = bl;
+        state.botHigh = bh;
+
+        el("slTopLow").value = tl;
+        el("slTopHigh").value = th;
+        el("slBotLow").value = bl;
+        el("slBotHigh").value = bh;
+
+        el("lblTopLow").textContent = tl;
+        el("lblTopHigh").textContent = th;
+        el("lblBotLow").textContent = bl;
+        el("lblBotHigh").textContent = bh;
+
+        renderCodeTab();
+        updateVisuals();
+      }
+
+      el("slTopLow").addEventListener("input", () => syncThresholds("tl"));
+      el("slTopHigh").addEventListener("input", () => syncThresholds("th"));
+      el("slBotLow").addEventListener("input", () => syncThresholds("bl"));
+      el("slBotHigh").addEventListener("input", () => syncThresholds("bh"));
+
+      el("slRestartGap").addEventListener("input", (e) => {
+        state.restartGapMs = Number(e.target.value);
+        el("lblRestartGap").textContent = state.restartGapMs + " ms";
+        renderCodeTab();
+      });
+
+      el("selPolarity").addEventListener("change", (e) => {
+        state.activeLow = e.target.value === "low";
+        renderCodeTab();
+        updateVisuals();
+      });
+
+      // Scenario buttons
+      function applyScenario(top, bot, ripple = false, noise = 0) {
+        state.rippleActive = ripple;
+        el("scRipple").classList.toggle("active-toggle", ripple);
+        state.topBase = top;
+        state.botBase = bot;
+        state.noise = noise;
+        state.topSmoothBuf = [];
+        state.botSmoothBuf = [];
+        el("slTop").value = top;
+        el("slBot").value = bot;
+        el("slNoise").value = noise;
+        el("lblTopVal").textContent = top;
+        el("lblBotVal").textContent = bot;
+        el("lblNoise").textContent = "±" + noise;
+        simTick();
+      }
+
+      el("scFill").addEventListener("click", () => applyScenario(140, 680, false, 0));
+      el("scFull").addEventListener("click", () => applyScenario(760, 680, false, 0));
+      el("scDry").addEventListener("click", () => applyScenario(150, 120, false, 0));
+      el("scBound").addEventListener("click", () => applyScenario(300, 300, false, 0));
+
+      el("scRipple").addEventListener("click", () => {
+        const next = !state.rippleActive;
+        if (next) {
+          applyScenario(300, 620, true, 12);
+          appendLog("--- Ripple test ON: Top tank oscillating across 300 (±26 wave + ±12 noise) ---", "log-warn");
+        } else {
+          state.rippleActive = false;
+          el("scRipple").classList.remove("active-toggle");
+          appendLog("--- Ripple test OFF ---", "log-off");
+        }
+      });
+
+      el("scPhysics").addEventListener("click", () => {
+        state.physics = !state.physics;
+        const b = el("scPhysics");
+        b.textContent = "Auto Water Flow: " + (state.physics ? "ON" : "OFF");
+        b.classList.toggle("active-physics", state.physics);
+      });
+
+      el("scBoot").addEventListener("click", () => {
+        state.pumpOn = false;
+        state.switches = 0;
+        state.lastOffMs = Date.now();
+        state.bootTimeMs = Date.now();
+        if (state.mode === "original") {
+          state.glitchTimer = 4;
+          appendLog("[RESET] WARNING: pinMode(OUTPUT) called before digitalWrite(HIGH) -> momentary LOW glitch pulsed Active-LOW relay ON!", "log-err");
+        } else {
+          state.glitchTimer = 0;
+          appendLog("[RESET] Water Tank Controller Ready (RELAY_OFF pre-loaded before pinMode -> ZERO boot glitch)", "log-on");
+        }
+        updateVisuals();
+      });
+
+      el("btnResetStats").addEventListener("click", () => {
+        state.switches = 0;
+        updateVisuals();
+      });
+
+      el("btnPauseLog").addEventListener("click", (e) => {
+        state.logPaused = !state.logPaused;
+        e.target.textContent = state.logPaused ? "Resume" : "Pause";
+      });
+
+      el("btnClearLog").addEventListener("click", () => {
+        el("serialLog").innerHTML = "";
+      });
+
+      // Code tab buttons
+      el("btnToggleDiff").addEventListener("click", (e) => {
+        const showingDiff = el("sideBySideWrap").style.display === "grid";
+        el("sideBySideWrap").style.display = showingDiff ? "none" : "grid";
+        el("singleCodeWrap").style.display = showingDiff ? "block" : "none";
+        e.target.textContent = showingDiff ? "Compare vs Original" : "Single Code View";
+      });
+
+      el("btnCopyCode").addEventListener("click", async () => {
+        const code = buildCorrectedCode();
+        try {
+          await navigator.clipboard.writeText(code);
+          showToast("Copied water_tank_controller.ino");
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = code;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("Copied water_tank_controller.ino");
+        }
+      });
+
+      el("btnDownloadIno").addEventListener("click", () => {
+        const blob = new Blob([buildCorrectedCode()], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "water_tank_controller.ino";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Downloaded water_tank_controller.ino");
+      });
+
+      // Init
+      renderCodeTab();
+      appendLog("Water Tank Controller Ready (Hysteresis + Dry-Run Protection)", "log-on");
+      updateVisuals();
+      setInterval(simTick, 500);
+    })();
+  </script>
+</body>
+</html>
